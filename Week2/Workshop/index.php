@@ -1,3 +1,4 @@
+<?php require_once 'functions.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,32 +28,61 @@
 	</header>
 
 	<main>
-		<section id="courses">
-			<h2>Courses</h2>
-			<img src="https://media.istockphoto.com/id/1363276509/photo/teacher-giving-computer-science-lecture-to-diverse-multiethnic-group-of-female-and-male.jpg?s=1024x1024&w=is&k=20&c=H5Dhh4QacrUmdxW7ncdWsB-1Xh1FOx8ivshDh7Y3sJc=" alt="Teacher giving a computer science lecture to a group of students">
+<section id="courses">
+	<h2>Courses</h2>
+	<?php
+		$featuredCourses = [
+		  [
+		    "title" => "Full Stack Development",
+		    "description" => "Full Stack Development is the basic introductory course to php, mysql and security.",
+		    "image" => "https://media.istockphoto.com/id/1363276509/photo/teacher-giving-computer-science-lecture-to-diverse-multiethnic-group-of-female-and-male.jpg?s=1024x1024&w=is&k=20&c=H5Dhh4QacrUmdxW7ncdWsB-1Xh1FOx8ivshDh7Y3sJc=",
+		    "alt" => "Teacher giving lecture about computer science.",
+		    "category" => ["Level" => "Beginner", "Length" => "12 weeks"]
+		  ],
+		  [
+		    "title" => "Concept Of Ai",
+		    "description" => "Concept of AI is the basic introductory machine learning code built on mathematics concepts and python programming.",
+		    "image" => "https://www.openaccessgovernment.org/wp-content/uploads/2025/06/iStock-2164746643-1068x610.jpg",
+		    "alt" => "A diagram of AI concept",
+		    "category" => ["Level" => "Beginner","Length" =>"10 weeks"]
+		  ],
+		  [
+		    "title" => "Object Oriented Design and Programming",
+		    "description" => "Designing modular, scalable, and maintainable software by modeling real-world entities through objects, classes, and core design principles.",
+		    "image" => "https://cdn-proxy.slickplan.com/wp-content/uploads/2025/08/class-diagram-dependency-relationship.jpg",
+		    "alt" => "A class diagram with boxes and arrows",
+		    "category" => ["Level" => "Intermediate", "Length" => "12 weeks"]
+		  ],
+		  [
+		    "title" => "Internet Software Architecture",
+		    "description" => "Designing scalable, reliable, and distributed web systems using modern protocols, APIs, and cloud-native architecture patterns.",
+		    "image" => "https://media.istockphoto.com/id/2149328154/vector/lan-network-3d-diagram.jpg?s=612x612&w=0&k=20&c=0sWs7plVl8iAwxR1eNJVwWEROHpmzkNcM3BuGg4nQOg=",
+		    "alt" => "A network of connected servers",
+		    "category" => ["Level" => "Intermediate", "Length" => "8 weeks"]
+		  ],
+		  [
+		    "title" => "Computational Mathematics",
+		    "description" => "Solving complex continuous mathematical problems through numerical algorithms, scientific computing, and error-controlled simulations.",
+		    "image" => "https://cdn.graphpad.com/faq/210/images/210aaa.png",
+		    "alt" => "A graph plotted on datas",
+		    "category" => ["Level" => "Advanced","Length" =>"12 weeks"]
+		  ]
+		];
+		
+		$beginnerCourses = getCoursesByLevel($featuredCourses, "Beginner");
+		$courseSummaries = getCourseSummaries($featuredCourses);
+		$totalWeeks = getTotalWeeks($featuredCourses);
+		?>
+
+	<?php foreach ($featuredCourses as $course): ?>
 			<article>
-				<h3>Full Stack Development</h3>
-				<p>
-					Full Stack Development is the basic introductory course to php, mysql and security.
-				</p>
-				<h3>Concept Of Ai</h3>
-				<p>
-					Concept of AI is the basic introductory machine learning code bulit on mathematics concepts and python programming.
-				</p>
-				<h3>Object Oriented Design and Programming</h3>
-				<p>
-					Designing modular, scalable, and maintainable software by modeling real-world entities through objects, classes, and core design principles.
-				</p>
-				<h3>Internet Software Architecture</h3>
-				<p>
-					Designing scalable, reliable, and distributed web systems using modern protocols, APIs, and cloud-native architecture patterns.
-				</p>
-				<h3>Computational Mathematics</h3>
-				<p>
-					Solving complex continuous mathematical problems through numerical algorithms, scientific computing, and error-controlled simulations
-				</p>
+				<img src="<?= $course["image"] ?>" alt="<?= $course["alt"] ?>">
+				<h3><?= $course["title"] ?></h3>
+				<p><?= $course["description"] ?></p>
+				<span><?= $course["category"]["Level"] ?> | <?= $course["category"]["Length"] ?></span>
 			</article>
-			<div>	
+	<?php endforeach; ?>
+			<div>
 				<h2>Learn via web</h2>
 				<ul>
 				<li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML" target="_blank">MDN website</a></li>
@@ -60,6 +90,27 @@
 				</ul>
 			</div>
 		</section>
+		<section id="beginner">
+	<h2>Beginner Courses</h2>
+	<?php foreach ($beginnerCourses as $course): ?>
+		<article>
+			<img src="<?= $course["image"] ?>" alt="<?= $course["alt"] ?>">
+			<h3><?= $course["title"] ?></h3>
+			<p><?= $course["description"] ?></p>
+			<span><?= $course["category"]["Level"] ?> | <?= $course["category"]["Length"] ?></span>
+		</article>
+	<?php endforeach; ?>
+</section>
+
+<section id="glance">
+	<h2>Course at a glance</h2>
+	<ul>
+		<?php foreach ($courseSummaries as $summary): ?>
+			<li><?= $summary ?></li>
+		<?php endforeach; ?>
+	</ul>
+		<?php echo "<p>Total study time: " . formatDuration($totalWeeks) . "</p>"; ?>
+</section>
 
 		<section id="media">
 			<h2>Video and Audio Lessons</h2>
