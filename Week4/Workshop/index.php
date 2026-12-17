@@ -2,15 +2,46 @@
 require __DIR__ . '/connect.php';
 require __DIR__ . '/functions.php';
 
-$stmt = $pdo->prepare(
-    'SELECT c.CourseID, c.Title, c.Description, c.Image, c.Alt,
-            c.LengthWeeks, l.LevelName
-     FROM Courses c
-     JOIN Levels l ON c.LevelID = l.LevelID
-     ORDER BY c.CourseID DESC'
-);
+$search = trim($_GET['q'] ?? '');
+$filter = trim($_GET['filter'] ?? '');
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 10;
+
+$where = [];
+$params = [];
+if ($search !== '') {
+    $where[] = 'c.Title LIKE :search';
+    $params['search'] = '%' . $search . '%';
+}
+if ($filter !== '') {
+    $where[] = 'c.LevelID = :filter';
+    $params['filter'] = $filter;
+}
+$whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+$fromSql = ' FROM Courses c JOIN Levels l ON c.LevelID = l.LevelID';
+
+$count = $pdo->prepare('SELECT COUNT(*)' . $fromSql . $whereSql);
+$count->execute($params);
+$totalRecords = (int) $count->fetchColumn();
+$totalPages = max(1, (int) ceil($totalRecords / $perPage));
+$page = min($page, $totalPages);
+$offset = ($page - 1) * $perPage;
+
+$sql = 'SELECT c.CourseID, c.Title, c.Description, c.Image, c.UploadImage, c.Alt,
+               c.LengthWeeks, l.LevelName'
+     . $fromSql . $whereSql
+     . ' ORDER BY c.CourseID DESC LIMIT :limit OFFSET :offset';
+
+$stmt = $pdo->prepare($sql);
+foreach ($params as $key => $value) {
+    $stmt->bindValue(':' . $key, $value);
+}
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmt->execute();
 $rows = $stmt->fetchAll();
+$allCourses = $pdo->query('SELECT c.*, l.LevelName' . $fromSql . ' ORDER BY c.CourseID DESC')->fetchAll();
+$levels = $pdo->query('SELECT LevelID, LevelName FROM Levels')->fetchAll();
 ?>
 
 <!DOCTYPE html>
@@ -45,22 +76,52 @@ $rows = $stmt->fetchAll();
 	<main>
 <section id="courses">
     <h2>Courses</h2>
-
+    <form method="get" action="index.php">
+    <input type="search" name="q" placeholder="Search"
+           value="<?= htmlspecialchars($search) ?>">
+    <select name="filter">
+        <option value="">All</option>
+        <?php foreach ($levels as $level): ?>
+            <option value="<?= (int) $level['LevelID'] ?>" <?= $filter == $level['LevelID'] ? 'selected' : '' ?>>
+                <?= htmlspecialchars($level['LevelName']) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+    <button type="submit">Search</button>
+    <a href="index.php">Reset</a>
+	</form>
     <?php if (!$rows): ?>
         <p>No records found.</p>
     <?php endif; ?>
 
     <?php foreach ($rows as $row): ?>
         <article>
-            <img src="<?= htmlspecialchars($row['Image']) ?>" alt="<?= htmlspecialchars($row['Alt']) ?>">
+            <?php if (!empty($row['UploadImage'])): ?>
+					   <img src="uploads/<?= rawurlencode($row['UploadImage']) ?>" alt="<?= htmlspecialchars($row['Alt']) ?>">
+					  <?php else: ?>
+					    <img src="<?= htmlspecialchars($row['Image']) ?>" alt="<?= htmlspecialchars($row['Alt']) ?>">
+						<?php endif; ?>
             <h3><?= htmlspecialchars($row['Title']) ?></h3>
             <p><?= htmlspecialchars($row['Description']) ?></p>
             <span><?= htmlspecialchars($row['LevelName']) ?> | <?= htmlspecialchars($row['LengthWeeks']) ?> weeks</span>
            <a href="edit.php?id=<?= (int) $row['CourseID'] ?>">Edit</a>
            <a href="delete.php?id=<?= (int) $row['CourseID'] ?>">Delete</a>
         </article>
-    <?php endforeach; ?>
+	    <?php endforeach; ?>
 
+	    <?php
+	    for ($i = 1; $i <= $totalPages; $i++) {
+	        $linkParams = ['page' => $i];
+	        if ($search !== '') {
+	            $linkParams['q'] = $search;
+	        }
+	        if ($filter !== '') {
+	            $linkParams['filter'] = $filter;
+	        }
+	        $url = 'index.php?' . http_build_query($linkParams);
+	        echo '<a href="' . htmlspecialchars($url) . '">' . $i . '</a> ';
+	    }
+	    ?>
     <div>
         <h2>Learn via web</h2>
         <ul>
@@ -72,10 +133,14 @@ $rows = $stmt->fetchAll();
 
 <section id="beginner">
     <h2>Beginner Courses</h2>
-    <?php foreach ($rows as $row): ?>
+    <?php foreach ($allCourses as $row): ?>
         <?php if ($row['LevelName'] === 'Beginner'): ?>
             <article>
-                <img src="<?= htmlspecialchars($row['Image']) ?>" alt="<?= htmlspecialchars($row['Alt']) ?>">
+                <?php if (!empty($row['UploadImage'])): ?>
+							    <img src="uploads/<?= rawurlencode($row['UploadImage']) ?>" alt="<?= htmlspecialchars($row['Alt'])?>">
+								<?php else: ?>
+							    <img src="<?= htmlspecialchars($row['Image']) ?>" alt="<?= htmlspecialchars($row['Alt']) ?>">
+								<?php endif; ?>
                 <h3><?= htmlspecialchars($row['Title']) ?></h3>
                 <p><?= htmlspecialchars($row['Description']) ?></p>
             </article>
@@ -87,7 +152,7 @@ $rows = $stmt->fetchAll();
     <h2>Course at a glance</h2>
     <?php $totalWeeks = 0; ?>
     <ul>
-        <?php foreach ($rows as $row): ?>
+        <?php foreach ($allCourses as $row): ?>
             <li><?= htmlspecialchars($row['Title']) ?> (<?= htmlspecialchars($row['LengthWeeks']) ?> weeks)</li>
             <?php $totalWeeks += (int) $row['LengthWeeks']; ?>
         <?php endforeach; ?>
